@@ -201,12 +201,12 @@ def generate_text(
                     db.set_setting("gemini_model", cand_model)
                 break
 
-            # Si el modelo no existe o fue deprecado (404 / 400 model not found), probar el siguiente modelo
-            if attempt_resp.status_code == 404:
+            # Si el modelo no existe (404), fue deprecado o tiene pico temporal de demanda (503/429), probar el siguiente modelo
+            if attempt_resp.status_code in (404, 429, 503):
                 continue
             if attempt_resp.status_code == 400 and "model" in _extract_err(attempt_resp).lower():
                 continue
-            # Si es 403/401/429 del backend (no del modelo), salir del loop de modelos
+            # Si es 401/403 de autenticación del backend, salir del loop de modelos
             break
 
         if resp and resp.ok:
