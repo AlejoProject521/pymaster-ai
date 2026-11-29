@@ -1,0 +1,4 @@
+.env
+pymaster.db
+__pycache__/
+*.pyc

@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PyMaster AI" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <title>PyMaster AI — De Python Intermedio a Master + IA con Gemini</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">🐍</div>
+        <div>
+          <div class="brand-title">PyMaster <span class="gradient-text">AI</span></div>
+          <div class="brand-sub">Python Master + Gemini</div>
+        </div>
+      </div>
+
+      <!-- Mini perfil XP -->
+      <div class="profile-card" id="sidebarProfile">
+        <div class="profile-top">
+          <span class="rank-icon" id="sbRankIcon">🌱</span>
+          <div class="profile-meta">
+            <div class="rank-title" id="sbRankTitle">Explorador Intermedio</div>
+            <div class="rank-level" id="sbRankLevel">Nivel 1 · 0 XP</div>
+          </div>
+          <div class="streak-pill" title="Racha de días practicando">
+            🔥 <span id="sbStreak">0</span>
+          </div>
+        </div>
+        <div class="xp-bar-track">
+          <div class="xp-bar-fill" id="sbXpFill" style="width: 0%"></div>
+        </div>
+        <div class="xp-bar-caption">
+          <span id="sbTodayXp">Hoy: 0 / 100 XP</span>
+          <span id="sbXpPct">0%</span>
+        </div>
+      </div>
+
+      <!-- Navegación -->
+      <nav class="nav-menu">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">🏠</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="roadmap">
+          <span class="nav-icon">🗺️</span>
+          <span>Ruta Master</span>
+          <span class="nav-badge" id="navRoadmapBadge">0/20</span>
+        </button>
+        <button class="nav-item" data-view="arena">
+          <span class="nav-icon">💻</span>
+          <span>Arena de Código</span>
+        </button>
+        <button class="nav-item" data-view="dojo">
+          <span class="nav-icon">🥋</span>
+          <span>AI Dojo</span>
+          <span class="nav-pill-ai">Gemini</span>
+        </button>
+        <button class="nav-item" data-view="lab">
+          <span class="nav-icon">🧪</span>
+          <span>Lab Python + IA</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-icon">⚙️</span>
+          <span>Configuración</span>
+        </button>
+      </nav>
+
+      <!-- Estado Gemini -->
+      <div class="sidebar-footer">
+        <button class="gemini-status-btn" id="sbGeminiBtn" data-view="settings">
+          <span class="status-dot" id="sbGeminiDot"></span>
+          <div class="gemini-status-text">
+            <div id="sbGeminiLabel">Gemini sin conectar</div>
+            <small id="sbGeminiModel">Haz clic para configurar</small>
+          </div>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MOBILE TOP BAR -->
+    <header class="mobile-topbar">
+      <div class="mobile-brand">
+        <span class="mobile-logo">🐍</span>
+        <strong>PyMaster <span class="gradient-text">AI</span></strong>
+      </div>
+      <div class="mobile-stats-row">
+        <button class="btn btn-xs btn-ai hidden" id="btnInstallPwa">📲 Instalar</button>
+        <span class="mobile-pill" id="mobXpPill">Nv.1 · 0 XP</span>
+        <span class="mobile-pill streak">🔥 <span id="mobStreak">0</span></span>
+        <button class="mobile-dot-btn" data-view="settings" title="Estado Gemini">
+          <span class="status-dot" id="mobGeminiDot"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+      <!-- ==================== VIEW: DASHBOARD ==================== -->
+      <section class="view active" id="view-dashboard">
+        <header class="view-header">
+          <div>
+            <h1>Tu Camino a <span class="gradient-text">Master Python + IA</span></h1>
+            <p class="subtitle">Práctica real, cero parálisis por tutoriales y mentoría en vivo con Gemini.</p>
+          </div>
+          <button class="btn btn-primary btn-lg" id="dashContinueBtn">
+            🚀 Continuar Próximo Reto
+          </button>
+        </header>
+
+        <!-- KPI Row -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Progreso Ruta Master</div>
+            <div class="kpi-value" id="kpiSolved">0 / 20</div>
+            <div class="kpi-sub" id="kpiSolvedSub">0% completado</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Meta Diaria de XP</div>
+            <div class="kpi-value" id="kpiDailyXp">0 / 100</div>
+            <div class="mini-progress"><div class="mini-progress-fill" id="kpiDailyBar"></div></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Racha Activa</div>
+            <div class="kpi-value">🔥 <span id="kpiStreak">0</span> días</div>
+            <div class="kpi-sub" id="kpiLongestStreak">Récord: 0 días</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Experiencia Total</div>
+            <div class="kpi-value" id="kpiTotalXp">0 XP</div>
+            <div class="kpi-sub" id="kpiNextRank">Faltan 150 XP para Nivel 2</div>
+          </div>
+        </div>
+
+        <div class="dash-two-col">
+          <!-- Next Mission + Gemini Daily Coach -->
+          <div class="card hero-mission-card">
+            <div class="card-header">
+              <h2>🎯 Tu Siguiente Misión</h2>
+              <span class="tag tag-ai" id="nextExDiff">Intermedio</span>
+            </div>
+            <div id="nextMissionBody" class="mission-body"></div>
+          </div>
+
+          <div class="card coach-card">
+            <div class="card-header">
+              <h2>✨ Coach Diario Gemini</h2>
+              <button class="btn btn-sm btn-ghost" id="btnAskCoach">Actualizar Plan</button>
+            </div>
+            <div id="coachContent" class="coach-body markdown-body">
+              <p class="muted">Haz clic en <strong>Actualizar Plan</strong> para que Gemini analice tu progreso real y te arme una micro-sesión motivadora de 15 minutos para hoy.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Module Mastery + Activity Heatmap -->
+        <div class="dash-two-col">
+          <div class="card">
+            <div class="card-header">
+              <h2>📊 Dominio por Pilar</h2>
+              <button class="btn btn-sm btn-ghost" data-view="roadmap">Ver Ruta →</button>
+            </div>
+            <div id="moduleMasteryList" class="mastery-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>📅 Constancia (Últimos 28 Días)</h2>
+              <span class="muted small">Cada cuadro = 1 día</span>
+            </div>
+            <div id="activityHeatmap" class="heatmap-grid"></div>
+            <div class="heatmap-legend">
+              <span>Menos</span>
+              <span class="hm-cell hm-0"></span>
+              <span class="hm-cell hm-1"></span>
+              <span class="hm-cell hm-2"></span>
+              <span class="hm-cell hm-3"></span>
+              <span>Más XP</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Badges -->
+        <div class="card">
+          <div class="card-header">
+            <h2>🏆 Logros e Insignias</h2>
+            <span class="muted small" id="badgeCountLabel">0 / 11 desbloqueadas</span>
+          </div>
+          <div id="badgesGrid" class="badges-grid"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: ROADMAP ==================== -->
+      <section class="view" id="view-roadmap">
+        <header class="view-header">
+          <div>
+            <h1>🗺️ Ruta Interactiva <span class="gradient-text">Intermedio → Master + IA</span></h1>
+            <p class="subtitle">Diseñada para continuar justo desde funciones/POO intermedio y llevarte hasta RAG y Agentes IA con Gemini.</p>
+          </div>
+          <div class="roadmap-filters">
+            <button class="filter-chip active" data-filter="all">Todos</button>
+            <button class="filter-chip" data-filter="pending">Pendientes</button>
+            <button class="filter-chip" data-filter="completed">Completados</button>
+          </div>
+        </header>
+        <div id="roadmapContainer" class="roadmap-container"></div>
+      </section>
+
+      <!-- ==================== VIEW: CODING ARENA ==================== -->
+      <section class="view view-arena" id="view-arena">
+        <div class="arena-topbar">
+          <div class="arena-title-group">
+            <button class="btn btn-sm btn-ghost" data-view="roadmap">← Ruta</button>
+            <div>
+              <div class="arena-title-row">
+                <h2 id="arenaTitle">Selecciona un reto</h2>
+                <span class="tag" id="arenaDiffTag">Intermedio</span>
+                <span class="tag tag-xp" id="arenaXpTag">+60 XP</span>
+                <span class="tag tag-done hidden" id="arenaDoneTag">✓ Superado</span>
+              </div>
+              <div class="arena-subtitle" id="arenaSummary"></div>
+            </div>
+          </div>
+          <div class="arena-actions">
+            <select id="arenaQuickSwitch" class="select-compact" title="Cambiar rápido de ejercicio"></select>
+            <button class="btn btn-sm btn-ghost" id="btnResetCode" title="Restaurar código inicial">↺ Reiniciar</button>
+            <button class="btn btn-sm btn-secondary" id="btnRunCode" title="Ctrl + Enter">▶ Ejecutar</button>
+            <button class="btn btn-sm btn-success" id="btnTestCode" title="Ctrl + Shift + Enter">✓ Verificar Reto</button>
+          </div>
+        </div>
+
+        <!-- Mobile Arena Segmented Switcher -->
+        <div class="mobile-pane-tabs" id="mobileArenaTabs">
+          <button class="mp-tab active" data-mpane="guide">📖 Reto</button>
+          <button class="mp-tab" data-mpane="code">💻 Código</button>
+          <button class="mp-tab" data-mpane="console">🖥️ Consola</button>
+          <button class="mp-tab" data-mpane="mentor">🤖 Gemini</button>
+        </div>
+
+        <div class="arena-split" data-active-mpane="guide" id="arenaSplit">
+          <!-- LEFT PANEL: Lesson / Challenge / Mentor Gemini -->
+          <div class="arena-left">
+            <div class="panel-tabs">
+              <button class="panel-tab active" data-ltab="guide">📖 Guía y Reto</button>
+              <button class="panel-tab" data-ltab="tests">🧪 Pruebas <span class="tab-pill" id="tabTestCount">0</span></button>
+              <button class="panel-tab" data-ltab="mentor">🤖 Mentor Gemini</button>
+            </div>
+
+            <!-- Tab: Guide -->
+            <div class="panel-body active" id="ltab-guide">
+              <div class="why-ai-box" id="arenaWhyAiBox">
+                <div class="why-ai-label">🤖 Conexión con IA</div>
+                <p id="arenaWhyAi"></p>
+              </div>
+              <div class="section-block">
+                <div class="section-kicker">MICRO-LECCIÓN (2 MIN)</div>
+                <div id="arenaLessonMd" class="markdown-body"></div>
+              </div>
+              <div class="section-block challenge-block">
+                <div class="section-kicker">🎯 TU RETO PRÁCTICO</div>
+                <div id="arenaChallengeMd" class="markdown-body"></div>
+              </div>
+
+              <!-- Progressive Hints Strip -->
+              <div class="hints-strip">
+                <div class="hints-header">
+                  <span>💡 ¿Atascado? Pide una pista sin arruinar el reto:</span>
+                  <button class="btn btn-xs btn-ghost" id="btnRevealSolution">Ver Solución Master</button>
+                </div>
+                <div class="hint-buttons">
+                  <button class="btn btn-xs btn-outline hint-btn" data-level="1">Pista 1 · Empujón</button>
+                  <button class="btn btn-xs btn-outline hint-btn" data-level="2">Pista 2 · Concreta</button>
+                  <button class="btn btn-xs btn-outline hint-btn" data-level="3">Pista 3 · Paso a Paso</button>
+                </div>
+                <div id="hintOutput" class="hint-output markdown-body hidden"></div>
+              </div>
+            </div>
+
+            <!-- Tab: Tests -->
+            <div class="panel-body" id="ltab-tests">
+              <div id="arenaTestsList" class="tests-list"></div>
+            </div>
+
+            <!-- Tab: Mentor Gemini -->
+            <div class="panel-body mentor-panel" id="ltab-mentor">
+              <div class="mentor-quick-actions">
+                <button class="btn btn-xs btn-ai" id="btnMentorReview">✨ Code Review Master</button>
+                <button class="btn btn-xs btn-outline" id="btnMentorExplainErr">🔍 Explicar Último Error</button>
+                <button class="btn btn-xs btn-ghost" id="btnClearChat">🗑️ Limpiar</button>
+              </div>
+
+              <!-- Review Card Container -->
+              <div id="reviewResultBox" class="review-box hidden"></div>
+
+              <!-- Chat Stream -->
+              <div id="mentorChatStream" class="chat-stream">
+                <div class="chat-msg assistant">
+                  <div class="chat-avatar">🤖</div>
+                  <div class="chat-bubble markdown-body">
+                    ¡Hola! Soy tu <strong>Mentor Gemini</strong>. Veo el reto actual y el código que escribes en tiempo real. Pregúntame cualquier duda conceptual, sobre errores o cómo aplicar esto a IA.
+                  </div>
+                </div>
+              </div>
+
+              <form id="mentorChatForm" class="chat-input-row">
+                <input type="text" id="mentorChatInput" placeholder="Pregunta algo sobre este reto o Python..." autocomplete="off" />
+                <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- RIGHT PANEL: Code Editor + Console -->
+          <div class="arena-right">
+            <div class="editor-wrapper">
+              <div class="editor-header">
+                <span class="file-tab">🐍 solucion.py</span>
+                <span class="editor-status" id="editorSaveStatus">Autoguardado listo</span>
+                <span class="editor-shortcuts">Ctrl+Enter: Ejecutar · Ctrl+Shift+Enter: Verificar</span>
+              </div>
+              <div class="py-keybar" data-target-editor="arena">
+                <button type="button" class="pk-btn" data-ins="    ">⇥ Tab</button>
+                <button type="button" class="pk-btn" data-ins=":">:</button>
+                <button type="button" class="pk-btn" data-ins="()" data-back="1">()</button>
+                <button type="button" class="pk-btn" data-ins="[]" data-back="1">[]</button>
+                <button type="button" class="pk-btn" data-ins="{}" data-back="1">{}</button>
+                <button type="button" class="pk-btn" data-ins='""' data-back="1">""</button>
+                <button type="button" class="pk-btn" data-ins="''" data-back="1">''</button>
+                <button type="button" class="pk-btn" data-ins=" = ">=</button>
+                <button type="button" class="pk-btn" data-ins=" -> ">-&gt;</button>
+                <button type="button" class="pk-btn" data-ins="_">_</button>
+                <button type="button" class="pk-btn" data-ins="# ">#</button>
+              </div>
+              <div id="arenaEditorMount" class="editor-mount"></div>
+            </div>
+
+            <!-- Output Console -->
+            <div class="console-wrapper">
+              <div class="console-header">
+                <span>🖥️ Consola & Resultados</span>
+                <div class="console-right-meta">
+                  <span id="consoleTiming" class="muted small"></span>
+                  <button class="btn btn-xs btn-ai hidden" id="btnQuickExplainError">🔍 Explicar con Gemini</button>
+                </div>
+              </div>
+              <div id="arenaConsole" class="console-body">
+                <div class="console-placeholder">Pulsa <strong>▶ Ejecutar</strong> para probar tu código o <strong>✓ Verificar Reto</strong> para correr las pruebas automáticas y ganar XP.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: AI DOJO ==================== -->
+      <section class="view" id="view-dojo">
+        <header class="view-header">
+          <div>
+            <h1>🥋 AI Dojo <span class="gradient-text">Infinito con Gemini</span></h1>
+            <p class="subtitle">Genera retos prácticos ilimitados a tu medida — Gemini crea el ejercicio, las pruebas automatizadas y las verifica antes de entregártelo.</p>
+          </div>
+        </header>
+
+        <div class="card dojo-generator-card">
+          <div class="dojo-form-grid">
+            <div class="form-group span-2">
+              <label for="dojoTopic">¿Qué quieres practicar ahora?</label>
+              <input type="text" id="dojoTopic" placeholder="Ej: Decoradores con caché, parsing de JSON para agentes, asyncio con colas, manejo de archivos CSV..." />
+              <div class="topic-chips">
+                <button type="button" class="chip-btn" data-topic="Decoradores de caché y memoización en Python">Decoradores & Caché</button>
+                <button type="button" class="chip-btn" data-topic="POO avanzada con clases abstractas y protocolos">POO Avanzada</button>
+                <button type="button" class="chip-btn" data-topic="Generadores para streaming de tokens de un LLM">Streaming con Yield</button>
+                <button type="button" class="chip-btn" data-topic="Sistema de ranking híbrido TF-IDF para Mini-RAG">Ranking para RAG</button>
+                <button type="button" class="chip-btn" data-topic="Parser de comandos y herramientas para un Agente IA">Tools de Agente IA</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="dojoDifficulty">Nivel</label>
+              <select id="dojoDifficulty">
+                <option value="Intermedio">Intermedio</option>
+                <option value="Avanzado" selected>Avanzado</option>
+                <option value="Master">Master</option>
+                <option value="Python + IA">Python + IA</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="dojoStyle">Estilo de Práctica</label>
+              <select id="dojoStyle">
+                <option value="Caso Real de IA" selected>Caso Real de IA</option>
+                <option value="Algoritmo Práctico">Algoritmo Práctico</option>
+                <option value="Arregla el Bug (Debugging)">Arregla el Bug</option>
+                <option value="Refactorización Pythonic">Refactorización Limpia</option>
+              </select>
+            </div>
+          </div>
+          <div class="dojo-actions">
+            <button class="btn btn-ai btn-lg" id="btnGenerateDojo">✨ Generar Reto Verificado con Gemini</button>
+            <span class="muted small" id="dojoStatusMsg"></span>
+          </div>
+        </div>
+
+        <div class="section-heading-row">
+          <h2>Tus Retos Generados en el Dojo</h2>
+          <span class="muted small" id="dojoCountLabel">0 retos</span>
+        </div>
+        <div id="dojoList" class="dojo-grid"></div>
+      </section>
+
+      <!-- ==================== VIEW: AI LAB ==================== -->
+      <section class="view view-lab" id="view-lab">
+        <header class="view-header compact-header">
+          <div>
+            <h1>🧪 Laboratorio en Vivo <span class="gradient-text">Python + Gemini</span></h1>
+            <p class="subtitle">Escribe y ejecuta scripts reales de Python que llaman a Gemini en tiempo real (usa <code>ask_gemini()</code> o <code>requests</code> directamente).</p>
+          </div>
+          <button class="btn btn-success" id="btnRunLab">▶ Ejecutar Script Python + IA</button>
+        </header>
+
+        <div class="lab-templates-bar" id="labTemplatesBar"></div>
+
+        <div class="mobile-pane-tabs" id="mobileLabTabs">
+          <button class="mp-tab active" data-mlab="editor">🧪 Script Python</button>
+          <button class="mp-tab" data-mlab="output">📡 Salida Gemini</button>
+        </div>
+
+        <div class="lab-split" data-active-mlab="editor" id="labSplit">
+          <div class="lab-editor-pane">
+            <div class="editor-header">
+              <span class="file-tab">🧪 lab_gemini.py</span>
+              <span class="editor-shortcuts">Variable <code>GEMINI_API_KEY</code> y módulo <code>pymaster_ai</code> ya inyectados</span>
+            </div>
+            <div class="py-keybar" data-target-editor="lab">
+              <button type="button" class="pk-btn" data-ins="    ">⇥ Tab</button>
+              <button type="button" class="pk-btn" data-ins=":">:</button>
+              <button type="button" class="pk-btn" data-ins="()" data-back="1">()</button>
+              <button type="button" class="pk-btn" data-ins="[]" data-back="1">[]</button>
+              <button type="button" class="pk-btn" data-ins="{}" data-back="1">{}</button>
+              <button type="button" class="pk-btn" data-ins='""' data-back="1">""</button>
+              <button type="button" class="pk-btn" data-ins=" = ">=</button>
+              <button type="button" class="pk-btn" data-ins="_">_</button>
+            </div>
+            <div id="labEditorMount" class="editor-mount"></div>
+          </div>
+          <div class="lab-output-pane">
+            <div class="console-header">
+              <span>📡 Salida en Vivo</span>
+              <span id="labTiming" class="muted small"></span>
+            </div>
+            <div id="labConsole" class="console-body">
+              <div class="console-placeholder">Elige una plantilla arriba o escribe tu propio script de Python + Gemini y pulsa <strong>▶ Ejecutar</strong>.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: SETTINGS ==================== -->
+      <section class="view" id="view-settings">
+        <header class="view-header">
+          <div>
+            <h1>⚙️ Configuración & <span class="gradient-text">Conexión Gemini AI</span></h1>
+            <p class="subtitle">Tu API Key se guarda únicamente en tu PC local (<code>pymaster.db</code> y <code>.env</code>). Nunca sale salvo hacia la API oficial de Google Gemini.</p>
+          </div>
+        </header>
+
+        <div class="settings-grid">
+          <div class="card">
+            <h2>🔑 API Key de Google Gemini</h2>
+            <p class="muted">Obtén una clave gratuita en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio ↗</a> y pégala aquí para activar Mentor Socrático, Code Review Master, AI Dojo y el Laboratorio en vivo.</p>
+
+            <div class="form-group">
+              <label for="setApiKey">Gemini API Key</label>
+              <input type="password" id="setApiKey" placeholder="AIzaSy..." autocomplete="off" />
+              <small class="muted" id="setKeyStatus">Sin clave guardada.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="setModel">Modelo Gemini</label>
+              <div class="input-with-btn">
+                <input type="text" id="setModel" list="modelSuggestions" value="gemini-2.5-flash" />
+                <datalist id="modelSuggestions">
+                  <option value="gemini-2.5-flash"></option>
+                  <option value="gemini-2.5-pro"></option>
+                  <option value="gemini-2.0-flash"></option>
+                </datalist>
+              </div>
+              <small class="muted">Al pulsar "Probar Conexión", la app detecta automáticamente todos los modelos habilitados en tu cuenta.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="setDailyGoal">Meta diaria de XP (recomendado: 100 XP = 1-2 retos)</label>
+              <input type="number" id="setDailyGoal" min="25" max="1000" step="25" value="100" />
+            </div>
+
+            <div class="settings-actions">
+              <button class="btn btn-primary" id="btnSaveSettings">💾 Guardar Configuración</button>
+              <button class="btn btn-ai" id="btnTestGemini">⚡ Probar Conexión y Detectar Modelos</button>
+            </div>
+
+            <div id="geminiTestResult" class="test-result-box hidden"></div>
+          </div>
+
+          <div class="card">
+            <h2>🎯 Cómo Sacarle el Máximo Provecho</h2>
+            <ul class="tips-list">
+              <li><strong>Regla de 15 minutos diarios:</strong> Haz al menos 1 reto al día para mantener viva tu racha 🔥. La constancia vence a los maratones.</li>
+              <li><strong>Escribe antes de mirar:</strong> Usa <code>▶ Ejecutar</code> para experimentar con <code>print()</code> y solo pide Pista 1 si te bloqueas más de 3 minutos.</li>
+              <li><strong>Pide Code Review de Gemini:</strong> Cuando pases un reto, pide el Code Review Master para absorber patrones profesionales (+25 XP extra si sacas ≥ 8/10).</li>
+              <li><strong>Aplica en el Lab Python + IA:</strong> Al terminar cada módulo, entra al Laboratorio y modifica un script real con Gemini.</li>
+            </ul>
+
+            <div class="backup-zone">
+              <h3>☁️ Respaldo Portátil de Progreso</h3>
+              <p class="muted small">Exporta tu XP, rachas, insignias y retos en un archivo JSON para llevar tu progreso entre PC, celular o servidores gratuitos.</p>
+              <div class="settings-actions">
+                <button class="btn btn-outline btn-sm" id="btnExportBackup">📥 Exportar Respaldo (.json)</button>
+                <button class="btn btn-outline btn-sm" id="btnImportBackup">📤 Restaurar Respaldo</button>
+                <input type="file" id="importBackupFile" accept=".json,application/json" class="hidden" />
+                <button class="btn btn-ghost btn-sm hidden" id="btnLogoutPin">🔒 Cerrar Sesión (PIN)</button>
+              </div>
+            </div>
+
+            <div class="danger-zone">
+              <h3>Zona de Reinicio</h3>
+              <p class="muted small">¿Quieres empezar tu progreso, XP y rachas desde cero? (Tu API Key y retos creados en AI Dojo se conservan).</p>
+              <button class="btn btn-danger btn-sm" id="btnResetProgress">Reiniciar Progreso</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <!-- MOBILE BOTTOM NAV -->
+    <nav class="mobile-bottom-nav" aria-label="Navegación móvil">
+      <button class="mob-nav-item active" data-view="dashboard"><span>🏠</span><small>Inicio</small></button>
+      <button class="mob-nav-item" data-view="roadmap"><span>🗺️</span><small>Ruta</small></button>
+      <button class="mob-nav-item" data-view="arena"><span>💻</span><small>Arena</small></button>
+      <button class="mob-nav-item" data-view="dojo"><span>🥋</span><small>Dojo</small></button>
+      <button class="mob-nav-item" data-view="lab"><span>🧪</span><small>Lab IA</small></button>
+      <button class="mob-nav-item" data-view="settings"><span>⚙️</span><small>Config</small></button>
+    </nav>
+  </div>
+
+  <!-- PIN LOCK SCREEN (Cloud Protection) -->
+  <div class="modal-backdrop hidden" id="pinLockModal">
+    <div class="modal-card pin-card">
+      <div class="celebration-emoji">🔐</div>
+      <h2>PyMaster <span class="gradient-text">AI</span></h2>
+      <p class="muted">Ingresa tu PIN privado para desbloquear tu entorno Python + Gemini.</p>
+      <form id="pinLoginForm" class="pin-form">
+        <input type="password" id="pinInput" inputmode="text" placeholder="Tu PIN de acceso" autocomplete="current-password" required />
+        <button type="submit" class="btn btn-ai btn-lg">Desbloquear</button>
+      </form>
+      <div id="pinErrorMsg" class="small" style="color:#fca5a5;margin-top:10px"></div>
+    </div>
+  </div>
+
+  <!-- CELEBRATION MODAL -->
+  <div class="modal-backdrop hidden" id="celebrationModal">
+    <div class="modal-card celebration-card">
+      <div class="celebration-emoji">🎉</div>
+      <h2 id="celTitle">¡Reto Superado!</h2>
+      <p id="celSubtitle" class="muted">Todas las pruebas automáticas pasaron correctamente.</p>
+      <div class="cel-xp-pill" id="celXpPill">+90 XP</div>
+      <div id="celBadges" class="cel-badges"></div>
+      <div class="cel-actions">
+        <button class="btn btn-ai" id="btnCelReview">✨ Pedir Code Review Master (+25 XP)</button>
+        <button class="btn btn-primary" id="btnCelNext">Siguiente Reto →</button>
+        <button class="btn btn-ghost" id="btnCelClose">Quedarme aquí</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFETTI CANVAS & TOASTS -->
+  <canvas id="confettiCanvas"></canvas>
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="/static/editor.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
