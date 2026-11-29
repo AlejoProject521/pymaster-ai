@@ -186,7 +186,7 @@ def init_db() -> None:
         set_setting("gemini_api_key", env_key)
     env_model = _read_env_key("GEMINI_MODEL")
     if not get_setting("gemini_model"):
-        set_setting("gemini_model", env_model or "gemini-2.5-flash")
+        set_setting("gemini_model", env_model or "gemini-3.8-flash")
 
 
 def _read_env_key(key_name: str) -> str:
@@ -243,7 +243,7 @@ def save_gemini_config(api_key: str | None, model: str | None, daily_goal_xp: in
             conn.execute("UPDATE user_stats SET daily_goal_xp = ? WHERE id = 1", (clamped,))
 
     current_key = get_setting("gemini_api_key")
-    current_model = get_setting("gemini_model", "gemini-2.5-flash")
+    current_model = get_setting("gemini_model", "gemini-3.8-flash")
     _write_env_file(current_key, current_model)
 
 
@@ -629,7 +629,7 @@ def get_dashboard_stats(modules: list[dict[str, Any]], exercises: list[dict[str,
         "heatmap": heatmap,
         "next_exercise": next_exercise,
         "gemini_configured": bool(get_setting("gemini_api_key")),
-        "gemini_model": get_setting("gemini_model", "gemini-2.5-flash"),
+        "gemini_model": get_setting("gemini_model", "gemini-3.8-flash"),
     }
 
 

@@ -15,11 +15,12 @@ from core.runner import run_exercise_tests
 
 AISTUDIO_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 VERTEX_EXPRESS_BASE_URL = "https://aiplatform.googleapis.com/v1/publishers/google"
+DEFAULT_MODEL = "gemini-3.8-flash"
 DEFAULT_MODELS = [
-    "gemini-2.5-flash",
-    "gemini-2.5-pro",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
     "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
+    "gemini-3.6-flash",
 ]
 
 
@@ -29,12 +30,12 @@ class GeminiError(Exception):
 
 def _get_credentials(api_key: str | None = None, model: str | None = None) -> tuple[str, str]:
     key = (api_key if api_key is not None else db.get_setting("gemini_api_key")).strip()
-    mdl = (model if model is not None else db.get_setting("gemini_model", "gemini-2.5-flash")).strip()
+    mdl = (model if model is not None else db.get_setting("gemini_model", DEFAULT_MODEL)).strip()
     if not key:
         raise GeminiError(
             "Aún no has configurado tu API Key de Gemini. Ve a la pestaña 'Configuración' para agregarla en 10 segundos."
         )
-    return key, mdl or "gemini-2.5-flash"
+    return key, mdl or DEFAULT_MODEL
 
 
 def _build_url(target_model: str, backend: str) -> str:
@@ -53,8 +54,15 @@ def _extract_err(resp: requests.Response) -> str:
         return resp.text[:300]
 
 
+def _model_version_tuple(name: str) -> tuple[int, int]:
+    m = re.search(r"gemini-(\d+)(?:\.(\d+))?", name.lower())
+    if not m:
+        return (0, 0)
+    return (int(m.group(1)), int(m.group(2) or 0))
+
+
 def list_available_models(api_key: str | None = None) -> list[str]:
-    """Consulta los modelos Gemini disponibles para generateContent en la cuenta del usuario."""
+    """Consulta los modelos Gemini disponibles para generateContent ordenados del más reciente al más antiguo."""
     key, _ = _get_credentials(api_key=api_key)
     try:
         resp = requests.get(
@@ -66,7 +74,6 @@ def list_available_models(api_key: str | None = None) -> list[str]:
         return list(DEFAULT_MODELS)
 
     if not resp.ok:
-        # Las claves de Vertex AI Express Mode (AQ.*) no usan /v1beta/models de AI Studio
         if key.startswith("AQ."):
             return list(DEFAULT_MODELS)
         raise GeminiError(f"No se pudieron listar modelos (HTTP {resp.status_code}): {_extract_err(resp)}")
@@ -75,20 +82,27 @@ def list_available_models(api_key: str | None = None) -> list[str]:
     for item in resp.json().get("models", []):
         methods = item.get("supportedGenerationMethods", [])
         name = item.get("name", "").replace("models/", "")
-        if "generateContent" in methods and "gemini" in name.lower():
-            if any(skip in name.lower() for skip in ("embedding", "imagen", "veo", "aqa", "tts")):
-                continue
-            models.append(name)
+        low = name.lower()
+        if "generateContent" not in methods or "gemini" not in low:
+            continue
+        if any(skip in low for skip in ("embedding", "imagen", "veo", "aqa", "tts", "image", "audio", "live", "robotics", "computer-use")):
+            continue
+        models.append(name)
 
-    def rank_key(m: str) -> tuple[int, str]:
+    def rank_key(m: str) -> tuple[int, int, int, str]:
         low = m.lower()
-        if "flash" in low and "lite" not in low and "exp" not in low:
-            return (0, m)
-        if "pro" in low and "exp" not in low:
-            return (1, m)
-        if "flash" in low:
-            return (2, m)
-        return (3, m)
+        major, minor = _model_version_tuple(low)
+        # Preferir Flash estables más nuevos, luego Flash-Lite, luego Pro, evitando exp/preview antiguos
+        is_preview = 1 if ("preview" in low or "exp" in low) else 0
+        if "flash" in low and "lite" not in low:
+            tier = 0
+        elif "flash-lite" in low:
+            tier = 1
+        elif "pro" in low:
+            tier = 2
+        else:
+            tier = 3
+        return (tier, is_preview, -(major * 100 + minor), m)
 
     return sorted(models, key=rank_key) if models else list(DEFAULT_MODELS)
 
@@ -117,7 +131,7 @@ def generate_text(
     api_key: str | None = None,
     model: str | None = None,
 ) -> str:
-    """Llama a Gemini generateContent soportando AI Studio y Vertex AI Express Mode (claves AQ.*)."""
+    """Llama a Gemini generateContent priorizando AI Studio (nivel gratuito) y con respaldo a Vertex Express."""
     key, mdl = _get_credentials(api_key=api_key, model=model)
 
     contents: list[dict[str, Any]] = []
@@ -136,14 +150,6 @@ def generate_text(
     if system_instruction:
         body["systemInstruction"] = {"parts": [{"text": system_instruction}]}
 
-    saved_backend = db.get_setting("gemini_backend", "auto")
-    if saved_backend in ("aistudio", "vertex_express"):
-        backends_to_try = [saved_backend, "vertex_express" if saved_backend == "aistudio" else "aistudio"]
-    elif key.startswith("AQ."):
-        backends_to_try = ["aistudio", "vertex_express"]
-    else:
-        backends_to_try = ["aistudio"]
-
     def _post(target_model: str, backend: str) -> requests.Response:
         return requests.post(
             _build_url(target_model, backend),
@@ -152,53 +158,67 @@ def generate_text(
             timeout=45,
         )
 
+    saved_backend = db.get_setting("gemini_backend", "auto")
+    if saved_backend == "vertex_express":
+        backends_to_try = ["vertex_express", "aistudio"]
+    elif key.startswith("AQ."):
+        # Las claves AQ.* desde mayo 2026 son Auth Keys de AI Studio (gratis) o Vertex Express; probar AI Studio primero
+        backends_to_try = ["aistudio", "vertex_express"]
+    else:
+        backends_to_try = ["aistudio"]
+
+    errors_by_backend: list[str] = []
     resp: requests.Response | None = None
-    active_backend = backends_to_try[0]
 
     for backend in backends_to_try:
-        try:
-            attempt_resp = _post(mdl, backend)
-        except requests.RequestException as exc:
-            raise GeminiError(f"Error de red al conectar con Gemini: {exc}") from exc
+        # Armar lista de modelos a intentar en este backend: primero el pedido, luego los reales de la cuenta / defaults
+        candidate_models = [mdl]
+        if backend == "aistudio":
+            try:
+                live_models = list_available_models(api_key=key)
+            except Exception:
+                live_models = []
+            for m in live_models[:4] + DEFAULT_MODELS:
+                if m not in candidate_models:
+                    candidate_models.append(m)
+        else:
+            for m in DEFAULT_MODELS:
+                if m not in candidate_models:
+                    candidate_models.append(m)
 
-        resp = attempt_resp
-        active_backend = backend
-        if resp.ok:
-            if db.get_setting("gemini_backend") != backend:
+        backend_resp: requests.Response | None = None
+        for cand_model in candidate_models:
+            try:
+                attempt_resp = _post(cand_model, backend)
+            except requests.RequestException as exc:
+                raise GeminiError(f"Error de red al conectar con Gemini: {exc}") from exc
+
+            backend_resp = attempt_resp
+            if attempt_resp.ok:
+                resp = attempt_resp
                 db.set_setting("gemini_backend", backend)
-            break
-
-        # Si devolvió 404 en este backend, intentar otro modelo estándar antes de descartar
-        if resp.status_code == 404:
-            for alt_model in DEFAULT_MODELS:
-                if alt_model == mdl:
-                    continue
-                alt_resp = _post(alt_model, backend)
-                if alt_resp.ok:
-                    resp = alt_resp
-                    db.set_setting("gemini_model", alt_model)
-                    db.set_setting("gemini_backend", backend)
-                    break
-            if resp.ok:
+                if cand_model != mdl:
+                    db.set_setting("gemini_model", cand_model)
                 break
 
-        # Si falló autenticación/permisos/ruta y hay otro backend por probar (ej. AQ.* en Vertex Express), seguir
-        if resp.status_code in (400, 401, 403, 404):
-            continue
-        break
+            # Si el modelo no existe o fue deprecado (404 / 400 model not found), probar el siguiente modelo
+            if attempt_resp.status_code == 404:
+                continue
+            if attempt_resp.status_code == 400 and "model" in _extract_err(attempt_resp).lower():
+                continue
+            # Si es 403/401/429 del backend (no del modelo), salir del loop de modelos
+            break
 
-    assert resp is not None
-    if not resp.ok:
-        msg = _extract_err(resp)
-        if resp.status_code in (400, 401, 403):
-            raise GeminiError(
-                f"Clave API inválida o sin permisos ({active_backend}, HTTP {resp.status_code}): {msg}"
-            )
-        if resp.status_code == 429:
-            raise GeminiError(
-                f"Límite de peticiones alcanzado (HTTP 429). Espera unos segundos e intenta de nuevo. ({msg})"
-            )
-        raise GeminiError(f"Error de Gemini (HTTP {resp.status_code}): {msg}")
+        if resp and resp.ok:
+            break
+
+        if backend_resp is not None:
+            errors_by_backend.append(f"{backend} (HTTP {backend_resp.status_code}): {_extract_err(backend_resp)}")
+            resp = backend_resp
+
+    if not resp or not resp.ok:
+        detail = " | ".join(errors_by_backend) if errors_by_backend else "Sin respuesta de Gemini."
+        raise GeminiError(f"No se pudo conectar con Gemini — {detail}")
 
     data = resp.json()
     candidates = data.get("candidates") or []
@@ -211,12 +231,14 @@ def generate_text(
 def test_connection(api_key: str | None = None, model: str | None = None) -> dict[str, Any]:
     t0 = time.perf_counter()
     key, mdl = _get_credentials(api_key=api_key, model=model)
-    # Si cambia la clave, resetear autodetección de backend
-    if api_key:
-        db.set_setting("gemini_backend", "auto")
+    db.set_setting("gemini_backend", "auto")
 
     models = list_available_models(api_key=key)
-    chosen = mdl if (not models or mdl in models) else models[0]
+    # Si el usuario todavía tenía un modelo 2.5 deprecado o vacío, preferir el mejor modelo activo disponible
+    chosen = mdl
+    if models and (not chosen or chosen in ("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash") or chosen not in models):
+        chosen = models[0]
+
     reply = generate_text(
         "Responde en 1 frase corta y motivadora en español confirmando que estás listo para entrenar a un futuro Master de Python e IA.",
         temperature=0.7,

@@ -278,7 +278,7 @@ class PyMasterHandler(BaseHTTPRequestHandler):
                     {
                         "has_api_key": bool(key),
                         "masked_api_key": _mask_key(key),
-                        "model": db.get_setting("gemini_model", "gemini-2.5-flash"),
+                        "model": db.get_setting("gemini_model", "gemini-3.8-flash"),
                         "daily_goal_xp": stats["daily_goal_xp"],
                         "pin_protected": bool(_get_access_pin()),
                     }
@@ -495,7 +495,7 @@ class PyMasterHandler(BaseHTTPRequestHandler):
                     timeout=35,
                     enable_ai_helper=True,
                     api_key=db.get_setting("gemini_api_key"),
-                    model=db.get_setting("gemini_model", "gemini-2.5-flash"),
+                    model=db.get_setting("gemini_model", "gemini-3.8-flash"),
                     backend=db.get_setting("gemini_backend", "auto"),
                 )
                 self._send_json(res)
@@ -517,7 +517,7 @@ class PyMasterHandler(BaseHTTPRequestHandler):
                         "ok": True,
                         "has_api_key": bool(key),
                         "masked_api_key": _mask_key(key),
-                        "model": db.get_setting("gemini_model", "gemini-2.5-flash"),
+                        "model": db.get_setting("gemini_model", "gemini-3.8-flash"),
                         "daily_goal_xp": stats["daily_goal_xp"],
                         "pin_protected": bool(_get_access_pin()),
                         "stats": stats,

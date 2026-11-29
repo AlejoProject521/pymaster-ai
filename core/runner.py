@@ -42,7 +42,7 @@ def ask_gemini(
         raise RuntimeError(
             "No hay GEMINI_API_KEY configurada. Ve a la pestaña 'Configuración' y guarda tu clave de Google AI Studio."
         )
-    chosen_model = (model or os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")).strip()
+    chosen_model = (model or os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")).strip()
     backend = os.environ.get("GEMINI_BACKEND", "auto").strip()
     body = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
@@ -109,7 +109,7 @@ def run_free_code(
     timeout: int = 8,
     enable_ai_helper: bool = False,
     api_key: str = "",
-    model: str = "gemini-2.5-flash",
+    model: str = "gemini-3.8-flash",
     backend: str = "auto",
 ) -> dict[str, Any]:
     """Ejecuta código Python libremente y captura stdout/stderr."""

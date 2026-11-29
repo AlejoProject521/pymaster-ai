@@ -883,7 +883,7 @@ async function runLabCode() {
 async function loadSettingsView() {
   try {
     const s = await api("/api/settings");
-    document.getElementById("setModel").value = s.model || "gemini-2.5-flash";
+    document.getElementById("setModel").value = s.model || "gemini-3.8-flash";
     document.getElementById("setDailyGoal").value = s.daily_goal_xp || 100;
     document.getElementById("setApiKey").value = "";
     document.getElementById("btnLogoutPin")?.classList.toggle("hidden", !s.pin_protected);
